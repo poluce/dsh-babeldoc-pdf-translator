@@ -1,0 +1,3 @@
+# 不要把本地跑出来的字节码打进 npm 包（package.json 的 files 只声明了 python 目录本身）
+__pycache__/
+*.pyc

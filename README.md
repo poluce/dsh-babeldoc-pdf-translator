@@ -39,6 +39,27 @@ DSH（DeepSeek Harness）插件：用 BabelDOC 做双语 PDF 阅读。只使用 
 
 安装后 `Ctrl+Shift+R`。改了 Host 的 `lib/*.js` 还要重启 DSH，只刷新页面不会加载新的 Host 模块。
 
+## 开发
+
+改完代码先跑一遍检查（`npm install` 会一起装好这些工具）：
+
+```bash
+npm run check      # = lint + typecheck + test，提交前跑这个
+npm run lint       # ESLint（扁平配置，见 eslint.config.js）
+npm run fmt        # Prettier 写回（配置见 .prettierrc.json）
+npm run fmt:check  # 只检查不写
+npm run typecheck  # tsc --noEmit，检查 Host 一半的 JS 类型
+npm run test       # node:test，覆盖 Host 路由边界与 i18n 字典一致性
+```
+
+约定：
+
+- 缩进 2 空格、行宽 120、单引号、**不写行尾分号**、换行 LF。`.editorconfig` 与 Prettier 配置一致，编辑器请直接认这两个文件。
+- `lib/client.js` 由 DSH 以普通脚本注入，**不能写 `import`**，依赖一律走 `factory(require)`；ESLint 已用 `no-restricted-syntax` 挡住。
+- `lib/client.js` 目前不在 `tsc` 检查范围内（React 从 `require` 取得、未标注类型，硬开会一次冒出几百条错误）。拆分它的时候再逐个文件纳入。
+- 改完 `lib/client.js` 之外的东西都要重启 DSH 才生效；只改客户端 `Ctrl+Shift+R` 即可。
+- `.gitattributes` 已统一 LF。如果历史提交让 `git blame` 被纯格式化提交污染，把那次提交的 SHA 加进 `.git-blame-ignore-revs`，再执行 `git config blame.ignoreRevsFile .git-blame-ignore-revs`。
+
 ## 首次使用
 
 1. 打开阅读器 → 设置 → **环境** → **安装依赖**。插件在 `DSH_HOME/babeldoc/venv` 创建虚拟环境，并安装 `babeldoc pymupdf openai httpx peewee`。首次需要联网，可能要数分钟到十几分钟。不会改系统 Python。

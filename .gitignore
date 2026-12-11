@@ -1,6 +1,19 @@
+# 依赖与构建产物
 node_modules/
+dist/
+
+# 本地调试目录（见 AGENTS.md：不要加进 git）
 _test/
 _old_python/
 _old_client.css
+
+# 运行/工具产生的中间文件
+logs/
 *.log
 __pycache__/
+*.pyc
+.eslintcache
+*.tsbuildinfo
+*.tgz
+.DS_Store
+Thumbs.db

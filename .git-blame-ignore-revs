@@ -1,0 +1,9 @@
+# 纯格式化/纯机械改动的提交，从 git blame 中忽略，避免污染真作者的归属。
+#
+# 用法（每台机器做一次）：
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+#
+# 之后每做一次「只跑 npm run fmt、不改逻辑」的提交，把它的完整 SHA 追加到本文件末尾。
+
+# style: 引入 Prettier/EditorConfig 基线并全量格式化（无逻辑改动）
+7e2e5a8620af89c8b3488800426b59f67f5a20c2

@@ -1,0 +1,21 @@
+{
+  // 只对 Host 一半（lib/*.js 除 client.js）与测试做类型检查。
+  // lib/client.js 是 3700+ 行的浏览器脚本，React 从 factory(require) 取得，
+  // 现在开 checkJs 会立刻产生数百条错误，属于 P3 的拆分工作，先在下面 exclude。
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "target": "es2023",
+    "lib": ["es2023"],
+    "strict": false,
+    "noImplicitAny": false,
+    "skipLibCheck": true,
+    "types": ["node"],
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": ["lib/api.js", "lib/docs.js", "lib/jobs.js", "lib/python.js", "lib/index.js", "test/**/*.js"],
+  "exclude": ["node_modules", "_test", "lib/client.js"]
+}

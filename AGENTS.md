@@ -26,6 +26,10 @@
 - `ctx.remote` 对这个客户端不可用。继续用 `/babeldoc` HTTP。
 - `tabs.register` / `sidebarRightTabs.register` 必须在 `apply` 顶层，不能放进异步回调。`service()` 要同时挡住 `ctx.get` 和属性访问。
 - 改 Host JS 后要重启 DSH。只改 `lib/client.js` 时，`Ctrl+Shift+R` 即可。不要为了验证去另开一个 Web 服务器。
+- 改完先跑 `npm run check`（lint + typecheck + test），过不了就别提交。只格式化用 `npm run fmt`，不要手调缩进。
+- 风格已由 `.prettierrc.json` / `.editorconfig` / `eslint.config.js` 固定：2 空格、行宽 120、单引号、不写行尾分号、LF。别在文件之间保留两套风格。
+- `lib/client.js` 不能写 `import`（由 DSH 当普通脚本注入，依赖走 `factory(require)`），ESLint 会直接报错。
+- `tsconfig.json` 只检查 Host 一半；`lib/client.js` 拆分后要逐个文件加进去，别整体关闭 `checkJs`。
 
 ## 不要做
 
