@@ -67,14 +67,14 @@ DSH_HOME/babeldoc/
 
 ## 工作原理
 
-| 环节 | 实现 |
-|---|---|
-| 包形态 | `package.json` 声明 `dsh.bundle.patch` 和 `dsh.client`，`cordis.patch.yml` 插入一行 |
-| Host | 在 `webServer` 上注册 `/babeldoc` 同源 HTTP API。文档由 Node `fs` 管理，Python 用子进程 |
-| Client | 左栏 `main` 页和右栏标签是两套实例 |
-| 页面 | Host 通过 `/babeldoc/api/pdfjs/*` 本地托管 `pdfjs-dist`（零 CDN），通过支持 HTTP Range 的 `/docs/:id/pdf` 和 `/docs/:id/page/:page/pdf` 提供原文与单页译文 PDF；浏览器内 `pdf.js` 按可视区按需矢量渲染 Canvas + TextLayer，滑出视口自动回收 |
-| 翻译 | `python/babeldoc_run.py` 分批输出，`split_pages.py` 拆回逐页缓存 |
-| 模型 | `/babeldoc/api/llm/<provider>/<model>/v1/chat/completions` 转给 `ctx.llm.stream`。批量请求走 `submit_translations`，`reasoningEffort` 固定 `off` |
+| 环节   | 实现                                                                                                                                                                                                                                        |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 包形态 | `package.json` 声明 `dsh.bundle.patch` 和 `dsh.client`，`cordis.patch.yml` 插入一行                                                                                                                                                         |
+| Host   | 在 `webServer` 上注册 `/babeldoc` 同源 HTTP API。文档由 Node `fs` 管理，Python 用子进程                                                                                                                                                     |
+| Client | 左栏 `main` 页和右栏标签是两套实例                                                                                                                                                                                                          |
+| 页面   | Host 通过 `/babeldoc/api/pdfjs/*` 本地托管 `pdfjs-dist`（零 CDN），通过支持 HTTP Range 的 `/docs/:id/pdf` 和 `/docs/:id/page/:page/pdf` 提供原文与单页译文 PDF；浏览器内 `pdf.js` 按可视区按需矢量渲染 Canvas + TextLayer，滑出视口自动回收 |
+| 翻译   | `python/babeldoc_run.py` 分批输出，`split_pages.py` 拆回逐页缓存                                                                                                                                                                            |
+| 模型   | `/babeldoc/api/llm/<provider>/<model>/v1/chat/completions` 转给 `ctx.llm.stream`。批量请求走 `submit_translations`，`reasoningEffort` 固定 `off`                                                                                            |
 
 客户端的 `ctx.remote` 只挂载构建期选定的 contribution。本插件因此用同源 HTTP，不用运行时 Remote。
 
@@ -82,16 +82,16 @@ DSH_HOME/babeldoc/
 
 本插件没有 Config 图形。`cordis.patch.yml` 的行 `config` 可以覆盖：
 
-| 字段 | 默认 | 含义 |
-|---|---|---|
-| `dataDir` | `DSH_HOME/babeldoc` | 译文和缓存目录 |
-| `python` | 自动探测 | 创建 venv 的基础 Python |
-| `pipIndex` | 空 | pip 镜像 |
-| `qps` | `16` | 每个 BabelDOC 进程的请求速率 |
-| `batchSize` | `8` | 每批页数 |
-| `parallel` | `3` | 并行 BabelDOC 进程数 |
-| `maxUploadMB` | `200` | 单个 PDF 上传上限 |
-| `timeoutMs` | `1200000` | 单批翻译超时 |
+| 字段          | 默认                | 含义                         |
+| ------------- | ------------------- | ---------------------------- |
+| `dataDir`     | `DSH_HOME/babeldoc` | 译文和缓存目录               |
+| `python`      | 自动探测            | 创建 venv 的基础 Python      |
+| `pipIndex`    | 空                  | pip 镜像                     |
+| `qps`         | `16`                | 每个 BabelDOC 进程的请求速率 |
+| `batchSize`   | `8`                 | 每批页数                     |
+| `parallel`    | `3`                 | 并行 BabelDOC 进程数         |
+| `maxUploadMB` | `200`               | 单个 PDF 上传上限            |
+| `timeoutMs`   | `1200000`           | 单批翻译超时                 |
 
 ## 排障
 

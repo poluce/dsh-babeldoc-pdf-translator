@@ -1,0 +1,7 @@
+node_modules/
+package-lock.json
+logs/
+_test/
+_old_python/
+python/
+*.log
