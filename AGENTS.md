@@ -21,7 +21,9 @@
 
 ## 代码
 
-- 客户端几乎都在 `lib/client.js`。Host 在 `lib/index.js`、`lib/api.js`、`lib/docs.js`、`lib/jobs.js`、`lib/python.js`。
+- 客户端几乎都在 `lib/client.js`；Host 按层拆在 `lib/`：`index.js`（组装）、`api.js` + `router.js`（路由/handler）、`http.js` + `static.js`（传输/静态资源）、`translate.js` + `vision.js` + `bridge.js`（编排/模型桥）、`docs.js` + `jobs.js` + `llm.js` + `python.js` + `babeldoc.js`（领域）、`errors.js` + `util.js`（公共）。模块地图见 `README.md`「代码结构」。
+- 业务模块（docs/jobs/llm/bridge/translate/vision）不要碰 `req`/`res`，也不要自己拼 HTTP 状态码；错误一律抛 `lib/errors.js` 的 `httpError` / `AppError`，由 `api.js` 最外层统一映射。不要再按错误消息字符串做控制流。
+- 新增文件必须能被 `tsconfig.json` 的 `lib/**/*.js` 覆盖（`lib/client.js` 除外）；改模块划分时同步更新 `package.json` 的 `files` 和 `test/python-scripts.test.js` 的扫描范围。
 - 页面由浏览器内 `pdf.js` 直接渲染真实 PDF，不再用后端 Python 画 PNG。`pdfjs-dist` 由本插件 `package.json` 自包含声明，经 Host `/babeldoc/api/pdfjs/*` 同源本地托管（零 CDN、不依赖 DSH 私有组件或特定协议），前端通过标准 `fetch` + `Blob URL` 加载模块与 Worker（带同源回退）。原文走支持 HTTP Range 的 `/babeldoc/api/docs/:id/pdf`，译文逐页走 `/babeldoc/api/docs/:id/page/:page/pdf`，阅读器与缩略图均按可视区按需渲染并回收。不要改回后端 PNG，也不要一次预渲染所有页。
 - `ctx.remote` 对这个客户端不可用。继续用 `/babeldoc` HTTP。
 - `tabs.register` / `sidebarRightTabs.register` 必须在 `apply` 顶层，不能放进异步回调。`service()` 要同时挡住 `ctx.get` 和属性访问。

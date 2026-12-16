@@ -16,6 +16,6 @@
     "types": ["node"],
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["lib/api.js", "lib/docs.js", "lib/jobs.js", "lib/python.js", "lib/index.js", "test/**/*.js"],
+  "include": ["lib/**/*.js", "test/**/*.js"],
   "exclude": ["node_modules", "_test", "lib/client.js"]
 }

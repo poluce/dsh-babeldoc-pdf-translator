@@ -16,12 +16,7 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "lib/index.js",
-    "lib/api.js",
-    "lib/docs.js",
-    "lib/jobs.js",
-    "lib/python.js",
-    "lib/client.js",
+    "lib",
     "python",
     "locale",
     "docs",

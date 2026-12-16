@@ -86,15 +86,37 @@ DSH_HOME/babeldoc/
 
 设置里的「工作目录」是另一件事：它把一个文件夹登记成这一个 DSH 工作区，记在浏览器里。它**还没有**把译文文件搬过去。
 
+## 代码结构
+
+Host 侧按职责分层，依赖方向单向（上层 → 下层）：
+
+| 层     | 文件                                                                           | 职责                                                               |
+| ------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| 入口   | `lib/index.js`                                                                 | 组装服务；注册 `/babeldoc` 路由与清理钩子                          |
+| 路由   | `lib/api.js`、`lib/router.js`                                                  | 路由表 + 资源 handler；不写业务规则                                |
+| 传输   | `lib/http.js`、`lib/static.js`、`lib/errors.js`                                | JSON/请求体/Range/同源校验；pdfjs 静态资源；统一错误模型           |
+| 编排   | `lib/translate.js`、`lib/vision.js`、`lib/bridge.js`                           | 翻译请求前置流程、区域重译、OpenAI 兼容桥                          |
+| 领域   | `lib/docs.js`、`lib/jobs.js`、`lib/llm.js`、`lib/python.js`、`lib/babeldoc.js` | 文档存储、任务队列、DSH 模型适配、Python 运行时、BabelDOC CLI 适配 |
+| 工具   | `lib/util.js`                                                                  | 与业务无关的纯函数                                                 |
+| 客户端 | `lib/client.js`                                                                | 浏览器端阅读器；由 DSH 以单文件脚本注入，不能 `import`             |
+
+依赖规则：
+
+- 只有 `api.js` 知道 HTTP；`docs` / `jobs` / `llm` / `bridge` / `translate` / `vision` 不碰 `req`/`res`。
+- 业务模块抛 `AppError`（`lib/errors.js`），`api.js` 最外层统一映射状态码与业务码，不再用错误文案做控制流。
+- 所有 Python 调用经 `lib/python.js` 的 `runtime.run()`；BabelDOC 参数与输出解析集中在 `lib/babeldoc.js`。
+- 客户端只通过 `API_PATHS` 拼 Host 路由，localStorage 键只在 `KEYS` 定义。
+
 ## 工作原理
 
 | 环节   | 实现                                                                                                                                                                                                                                        |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 包形态 | `package.json` 声明 `dsh.bundle.patch` 和 `dsh.client`，`cordis.patch.yml` 插入一行                                                                                                                                                         |
-| Host   | 在 `webServer` 上注册 `/babeldoc` 同源 HTTP API。文档由 Node `fs` 管理，Python 用子进程                                                                                                                                                     |
+| Host   | 在 `webServer` 上注册 `/babeldoc` 同源 HTTP API。文档由 Node `fs` 管理，Python 用子进程；模块划分见上节                                                                                                                                     |
 | Client | 左栏 `main` 页和右栏标签是两套实例                                                                                                                                                                                                          |
 | 页面   | Host 通过 `/babeldoc/api/pdfjs/*` 本地托管 `pdfjs-dist`（零 CDN），通过支持 HTTP Range 的 `/docs/:id/pdf` 和 `/docs/:id/page/:page/pdf` 提供原文与单页译文 PDF；浏览器内 `pdf.js` 按可视区按需矢量渲染 Canvas + TextLayer，滑出视口自动回收 |
-| 翻译   | `python/babeldoc_run.py` 分批输出，`split_pages.py` 拆回逐页缓存                                                                                                                                                                            |
+| 翻译   | `python/babeldoc_run.py` 分批输出，`python/page_cache.py split` 拆回逐页缓存                                                                                                                                                                |
+| 脚本   | `python/` 下 5 个入口：`pdf_query.py`（只读：inspect/outline/toc/text）、`page_cache.py`（split/merge）、`patch_page.py`（区域修补）、`fix_toc.py`（目录页排版）、`babeldoc_run.py`（BabelDOC 透传）。公共部分在 `python/_common.py`        |
 | 模型   | `/babeldoc/api/llm/<provider>/<model>/v1/chat/completions` 转给 `ctx.llm.stream`。批量请求走 `submit_translations`，`reasoningEffort` 固定 `off`                                                                                            |
 
 客户端的 `ctx.remote` 只挂载构建期选定的 contribution。本插件因此用同源 HTTP，不用运行时 Remote。

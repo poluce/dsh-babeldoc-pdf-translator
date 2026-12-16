@@ -9,42 +9,8 @@ import assert from 'node:assert/strict'
 
 import { createApi } from '../lib/api.js'
 import { publicDoc } from '../lib/docs.js'
-
-/** @param {{ url?: string, method?: string, headers?: Record<string,string> }} init */
-function fakeRequest({ url = '/babeldoc/api/x', method = 'GET', headers = {} } = {}) {
-  return {
-    url,
-    method,
-    headers,
-    on() {},
-    destroy() {},
-  }
-}
-
-function fakeResponse() {
-  return {
-    statusCode: 0,
-    headers: /** @type {Record<string, string>} */ ({}),
-    body: /** @type {string | null} */ (null),
-    writeHead(status, headers) {
-      this.statusCode = status
-      this.headers = { ...(headers || {}) }
-      return this
-    },
-    end(body) {
-      this.body = body === undefined ? '' : String(body)
-    },
-    on() {},
-    write() {},
-    pipe() {},
-  }
-}
-
-async function call(handler, init) {
-  const res = fakeResponse()
-  await handler(fakeRequest(init), res)
-  return res
-}
+import { ERROR_CODES, httpError } from '../lib/errors.js'
+import { call } from './helpers.js'
 
 /** @param {Record<string, unknown>} [overrides] */
 function makeHandler(overrides = {}) {
@@ -118,6 +84,53 @@ test('不存在的文档返回 404 而不是 500', async () => {
   const res = await call(makeHandler(), { url: '/babeldoc/api/docs/deadbeef/pdf', method: 'HEAD' })
   assert.equal(res.statusCode, 404)
   assert.equal(JSON.parse(String(res.body)).error, '文档不存在')
+})
+
+test('页码非法在路由层就返回 400，不落到存储层', async () => {
+  let touched = false
+  const handler = makeHandler({
+    store: {
+      translatedPagePdfFile: async () => {
+        touched = true
+        return null
+      },
+    },
+  })
+  const res = await call(handler, { url: '/babeldoc/api/docs/abc/page/not-a-number/pdf' })
+  assert.equal(res.statusCode, 400)
+  assert.equal(JSON.parse(String(res.body)).code, ERROR_CODES.INVALID_PAGE)
+  assert.equal(touched, false, '页码校验必须先于存储访问')
+})
+
+test('非法 JSON 请求体返回 400，而不是 500', async () => {
+  const res = await call(makeHandler(), {
+    url: '/babeldoc/api/docs/abc/page/1/patch',
+    method: 'POST',
+    body: '{"mode": ',
+  })
+  assert.equal(res.statusCode, 400)
+  assert.equal(JSON.parse(String(res.body)).code, ERROR_CODES.INVALID_JSON)
+})
+
+test('数据层抛出的 AppError 原样映射为状态码与业务码', async () => {
+  const handler = makeHandler({
+    store: {
+      patchTranslatedPage: async () => {
+        throw httpError(404, '该页尚未翻译', ERROR_CODES.PAGE_NOT_TRANSLATED)
+      },
+    },
+  })
+  const res = await call(handler, {
+    url: '/babeldoc/api/docs/abc/page/1/patch',
+    method: 'POST',
+    body: JSON.stringify({ mode: 'text', rect: [0, 0, 1, 1], text: 'x' }),
+  })
+  assert.equal(res.statusCode, 404)
+  assert.deepEqual(JSON.parse(String(res.body)), {
+    ok: false,
+    error: '该页尚未翻译',
+    code: ERROR_CODES.PAGE_NOT_TRANSLATED,
+  })
 })
 
 test('publicDoc 只暴露公开字段并补默认目录', () => {
