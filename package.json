@@ -1,7 +1,7 @@
 {
   "name": "dsh-babeldoc-pdf-translator",
   "version": "2.0.0",
-  "description": "DSH plugin: bilingual PDF reader in the right sidebar, with the DSH conversation kept in the center",
+  "description": "DSH plugin: PDF reader with optional bilingual translation and conversation reading tools",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -60,8 +60,10 @@
     "lint:fix": "eslint . --fix",
     "fmt": "prettier --write .",
     "fmt:check": "prettier --check .",
-    "typecheck": "tsc -p tsconfig.json",
-    "check": "npm run lint && npm run typecheck && npm run test"
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.client.json",
+    "build:client": "node scripts/build-client.mjs",
+    "check": "npm run build:client -- --check && npm run lint && npm run typecheck && npm run test",
+    "prepack": "npm run build:client"
   },
   "dependencies": {
     "pdfjs-dist": "^4.10.38"
@@ -69,6 +71,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "globals": "^17.15.0",
     "prettier": "^3.10.2",

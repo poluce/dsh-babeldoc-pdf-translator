@@ -1,19 +1,21 @@
-"""原文 PDF 的只读查询：inspect / outline / toc / text。
+"""PDF 只读查询：原文的 inspect / outline / toc / text，以及逐页译文缓存的 cache_text。
 
 合并自四个只做「打开原文 PDF → 遍历 → 打印一个 JSON」的小脚本
 （inspect_pdf.py、outline.py、toc_pages.py、extract_text.py），它们都不写文件。
-调用方是 lib/docs.js 的 DocStore.queryOriginal()。
+调用方是 lib/docs.js 的 DocStore.queryOriginal() / extractTranslatedText()。
 
 用法：
-    python pdf_query.py inspect   <原文.pdf> [text]
-    python pdf_query.py outline   <原文.pdf>
-    python pdf_query.py toc       <原文.pdf>
-    python pdf_query.py text      <原文.pdf> [页码列表|all] [每页字符上限]
+    python pdf_query.py inspect    <原文.pdf> [text]
+    python pdf_query.py outline    <原文.pdf>
+    python pdf_query.py toc        <原文.pdf>
+    python pdf_query.py text       <原文.pdf> [页码列表|all] [每页字符上限]
+    python pdf_query.py cache_text <pages目录> <语言> [页码列表|all] [每页字符上限]
 """
 
+import os
 import sys
 
-from _common import emit, fail, need_args, open_doc, parse_number_list
+from _common import emit, fail, need_args, open_doc, page_pdf_path, parse_number_list
 
 PANEL_WIDTH = 60  # 目录页判定：右侧页码距离版心右边的容差（pt）
 TOC_SCORE_MIN = 3  # 命中几条才认为是目录页
@@ -94,7 +96,38 @@ def cmd_text(path, spec: str, budget: int) -> None:
         emit({"texts": texts})
 
 
-USAGE = "pdf_query.py <inspect|outline|toc|text> ..."
+def _cached_pages(pages_dir: str, lang: str) -> list:
+    """扫描 pages/ 目录里该语言已经落盘的页码，按页序返回。"""
+    suffix = "." + lang + ".pdf"
+    try:
+        entries = os.listdir(pages_dir)
+    except OSError:
+        return []
+    numbers = []
+    for name in entries:
+        if not name.startswith("p") or not name.endswith(suffix):
+            continue
+        middle = name[1 : -len(suffix)]
+        if middle.isdigit():
+            numbers.append(int(middle))
+    return sorted(set(numbers))
+
+
+def cmd_cache_text(pages_dir, lang, spec: str, budget: int) -> None:
+    """抽取逐页译文缓存的文本；缺失页跳过，不报错（阅读工具自行报告缺页）。"""
+    numbers = _cached_pages(pages_dir, lang) if spec == "all" else parse_number_list(spec)
+    texts = {}
+    for number in numbers:
+        path = page_pdf_path(pages_dir, number, lang)
+        if not os.path.isfile(path):
+            continue
+        with open_doc(path, "译文页") as doc:
+            if doc.page_count >= 1:
+                texts[str(number)] = doc[0].get_text("text")[:budget]
+    emit({"texts": texts})
+
+
+USAGE = "pdf_query.py <inspect|outline|toc|text|cache_text> ..."
 
 
 def main(argv) -> None:
@@ -113,6 +146,12 @@ def main(argv) -> None:
         spec = extra[0] if len(extra) > 0 else "all"
         budget = int(extra[1]) if len(extra) > 1 else DEFAULT_TEXT_BUDGET
         cmd_text(path, spec, budget)
+    elif mode == "cache_text":
+        need_args(argv, 4, "pdf_query.py cache_text <pages目录> <语言> [页码列表|all] [每页字符上限]")
+        lang = argv[3]
+        spec = extra[1] if len(extra) > 1 else "all"
+        budget = int(extra[2]) if len(extra) > 2 else DEFAULT_TEXT_BUDGET
+        cmd_cache_text(path, lang, spec, budget)
     else:
         fail("unknown mode: " + mode + "\nusage: " + USAGE, 2)
 

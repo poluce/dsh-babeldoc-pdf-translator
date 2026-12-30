@@ -12,14 +12,14 @@ import globals from 'globals'
  */
 export default [
   {
-    ignores: ['node_modules/**', '_test/**', '_old_python/**', 'logs/**', 'python/**', 'dist/**'],
+    ignores: ['node_modules/**', '_test/**', '_old_python/**', 'logs/**', 'python/**', 'dist/**', 'lib/client.js'],
   },
 
   js.configs.recommended,
 
   // Host 一半：Node ESM
   {
-    files: ['lib/**/*.js', 'test/**/*.js', '*.js'],
+    files: ['lib/**/*.js', 'test/**/*.js', 'scripts/**/*.mjs', '*.js'],
     languageOptions: {
       ecmaVersion: 2024,
       sourceType: 'module',
@@ -39,23 +39,16 @@ export default [
     },
   },
 
-  // 浏览器一半：lib/client.js 是注入到页面的普通脚本（不是 ESM，没有 import/export）
+  // 浏览器一半：src/client/**/*.js 是 ES 模块，由 esbuild 打包成 lib/client.js（生成物，已忽略）。
+  // 模块之间用显式 import/export，ESLint 可以正常做未定义/未使用检查。
   {
-    files: ['lib/client.js'],
+    files: ['src/client/**/*.js'],
     languageOptions: {
       ecmaVersion: 2024,
       sourceType: 'module',
-      globals: { ...globals.browser, React: 'readonly' },
+      globals: { ...globals.browser },
     },
     rules: {
-      // client.js 用 window.__ModuleLoader__ 注入，顶层 await 与 import 都不允许出现
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: 'ImportDeclaration',
-          message: 'lib/client.js 由 DSH 以普通脚本注入，不能使用 import；需要依赖请走 factory(require)。',
-        },
-      ],
       'no-unused-vars': [
         'error',
         { args: 'after-used', argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrors: 'none' },

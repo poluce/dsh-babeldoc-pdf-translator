@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Bilingual PDF",
-    "description": "The left-sidebar Bilingual PDF entry opens a standalone reader with no chat column. The session-header button and the right-sidebar add menu open a separate reader beside the current conversation. Each keeps its own document. Per-page cache and translated-PDF export.",
+    "title": "PDF reader",
+    "description": "Read PDFs in DSH: the left-sidebar entry opens a standalone reader, while the session header and right-sidebar add menu open a separate reader beside the conversation. Outline, thumbnails, zoom and text selection, plus bilingual translation, per-page cache and export. Conversation tools (pdf_list, pdf_outline, pdf_read, pdf_search) let DSH search and read imported PDFs directly.",
     "detail": "docs/DETAIL.md"
   }
 }

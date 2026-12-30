@@ -1,0 +1,20 @@
+{
+  // 客户端源码是 ES 模块，由 scripts/build-client.mjs 用 esbuild 打包成 lib/client.js。
+  // React 从 DSH 的模块表取得、类型为 any；这里先沿用 Host 的宽松档位，逐步补 JSDoc。
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "target": "es2023",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "types": ["node"],
+    "strict": false,
+    "noImplicitAny": false,
+    "noUnusedLocals": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": ["src/client"]
+}

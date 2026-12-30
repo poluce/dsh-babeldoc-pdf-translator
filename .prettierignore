@@ -1,5 +1,6 @@
 node_modules/
 package-lock.json
+lib/client.js
 logs/
 _test/
 _old_python/

@@ -15,9 +15,10 @@ function failure(expectedStatus, expectedCode) {
   }
 }
 
-function fakeLlm() {
+function fakeLlm(calls) {
   return {
-    async *stream() {
+    async *stream(options) {
+      calls.streams.push(options)
       yield { type: 'text-delta', text: 'ping' }
       yield { type: 'finish', reason: { kind: 'stop' } }
     },
@@ -25,7 +26,7 @@ function fakeLlm() {
 }
 
 function makeDeps(overrides = {}) {
-  const calls = { probe: 0 }
+  const calls = { probe: 0, streams: [] }
   const doc = {
     id: 'doc1',
     pages: 5,
@@ -47,8 +48,8 @@ function makeDeps(overrides = {}) {
       },
     },
     config: { qps: 16, batchSize: 8, parallel: 3 },
-    getLlm: () => (overrides.noLlm ? undefined : fakeLlm()),
-    getOrigin: () => 'http://127.0.0.1:61704',
+    getLlm: () => (overrides.noLlm ? undefined : fakeLlm(calls)),
+    bridge: { key: 'babeldoc-bridge-test', start: async () => 'http://127.0.0.1:61704' },
     jobs: {
       create: (input) => {
         created = input
@@ -86,7 +87,8 @@ test('全量翻译会探测模型、规划页码、创建任务，qps 封顶 16'
   assert.equal(created.force, false)
   assert.equal(created.cfg.qps, 16, 'qps 超过上限时按 16 处理')
   assert.equal(created.cfg.batchSize, 4)
-  assert.equal(created.cfg.baseUrl, 'http://127.0.0.1:61704/babeldoc/api/llm/openai/gpt-4o/v1')
+  assert.equal(created.cfg.baseUrl, 'http://127.0.0.1:61704/llm/babeldoc-doc1-zh/openai/gpt-4o/v1')
+  assert.equal(created.cfg.apiKey, 'babeldoc-bridge-test', 'BabelDOC 子进程用桥接 key 访问模型桥')
 })
 
 test('force 会忽略已缓存页面并重翻全部', async () => {
@@ -113,4 +115,27 @@ test('没有 LLM 服务 -> 503 MODEL_UNAVAILABLE', async () => {
 test('缺少模型选择 -> 400', async () => {
   const { deps } = makeDeps()
   await assert.rejects(() => startTranslation(deps, 'doc1', {}), failure(400, 'BAD_REQUEST'))
+})
+
+test('模型调用带上按文档+目标语言生成的会话标识', async () => {
+  const { deps, calls, getCreated } = makeDeps({ doc: { sourceLang: '' } })
+  await startTranslation(deps, 'doc1', { provider: 'commandcode', model: 'm', sessionId: 'dsh-session-1' })
+  assert.equal(getCreated().cfg.sessionId, 'babeldoc-doc1-zh')
+  assert.ok(calls.streams.length >= 2, '探测与源语言识别都应调用模型')
+  for (const options of calls.streams) assert.equal(options.sessionId, 'babeldoc-doc1-zh')
+})
+
+test('不同目标语言的会话标识不同，请求体里的 sessionId 不参与', async () => {
+  const first = makeDeps()
+  await startTranslation(first.deps, 'doc1', {
+    provider: 'p',
+    model: 'm',
+    langOut: 'en',
+    sessionId: 'browser-session',
+  })
+  assert.equal(first.getCreated().cfg.sessionId, 'babeldoc-doc1-en')
+  const second = makeDeps()
+  await startTranslation(second.deps, 'doc1', { provider: 'p', model: 'm', langOut: 'ja' })
+  assert.equal(second.getCreated().cfg.sessionId, 'babeldoc-doc1-ja')
+  assert.notEqual(first.getCreated().cfg.sessionId, second.getCreated().cfg.sessionId)
 })

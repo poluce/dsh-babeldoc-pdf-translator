@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "双语 PDF",
-    "description": "左侧栏「双语 PDF」打开独立对照阅读页，不带聊天栏。会话顶栏或右栏加号则在右侧另开一份，中间保持当前对话。两处各记各的文档，支持逐页缓存和译文 PDF 导出。",
+    "title": "PDF 阅读",
+    "description": "在 DSH 里阅读 PDF：左侧栏打开完整阅读页，会话顶栏或右栏加号另开阅读器；支持目录、缩略图、缩放、划词复制，以及双语翻译、逐页缓存和译文导出。向对话提供 pdf_list、pdf_outline、pdf_read、pdf_search 工具，让 DSH 能直接检索和阅读已导入的 PDF。",
     "detail": "docs/DETAIL.md"
   }
 }

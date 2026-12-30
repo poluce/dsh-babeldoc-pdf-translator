@@ -105,6 +105,7 @@ test('逐页缓存文件存在时能被识别并计算版本号', async () => {
     await writeFile(pageFile, 'fake translated page')
 
     assert.deepEqual(await store.translatedPages(meta.id, 'zh'), [1])
+    assert.deepEqual(await store.translatedLanguages(meta.id), ['zh'])
     const file = await store.translatedPagePdfFile(meta.id, 1, 'zh')
     assert.equal(file.size, 'fake translated page'.length)
     const entries = await store.translatedEntries(meta.id, 'zh')
