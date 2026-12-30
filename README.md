@@ -166,7 +166,7 @@ Host 侧按职责分层，依赖方向单向（上层 → 下层）：
 - 依赖安装失败：设置里重试。国内网络可在行配置里写 `pipIndex`。
 - 翻译大量回退：BabelDOC 在模型失败时会保留原文。连续失败会整批判失败，原因显示在面板上。
 - DSH 模型 401：该渠道在 DSH 里的凭据不可用，与插件无关。
-- `Missing session ID` / `session_id_required`（CommandCode）：插件会给 CommandCode 渠道的请求补 `CommandCode-Session-Id`；会话 id 由 Host 按「文档 + 目标语言」生成，所有翻译调用共用。改过 Host 代码后需重启 DSH；若仍失败，确认 profile 里的 commandcode 渠道确实挂在 `llm-pi-ai` 下。
+- `Missing session ID` / `session_id_required`（CommandCode）：插件每次模型调用都会传按「文档 + 目标语言」生成的 `sessionId`；`CommandCode-Session-Id` 请求头由独立的 `@local/dsh-commandcode-session` 插件统一注入（不依赖本插件改路由请求头）。若仍报此错，确认该插件已启用，且 profile 里的 `commandcode` 渠道挂在 `llm-pi-ai` 下。
 - BabelDOC 日志里出现 `openai.AuthenticationError: Error code: 401`：模型桥已不再走 DSH 的浏览器 webServer，而是插件自己的 127.0.0.1 内部服务（随机端口 + 每次启动的随机 Bearer key）。若仍见 401，先确认 DSH 已重启加载新的 Host 代码。
 - 加载 PDF 引擎 404：确认已在本目录运行 `npm install`，并彻底退出重启 DSH（含系统托盘）以加载 Host 新路由。
 - 对话里看不到 `pdf_*` 工具：工具由 Host 的 `tools` 服务提供；确认 profile 提供了 `tools` 服务，并在改过 Host JS 后重启 DSH。
